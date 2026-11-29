@@ -1,0 +1,38 @@
+name: macOS DMG
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build universal Release app (ad-hoc signed)
+        working-directory: LedPianoApple
+        run: |
+          xcodebuild -project LedPiano.xcodeproj -scheme LedPiano -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            build
+
+      - name: Create DMG
+        id: dmg
+        # v1.1.0, pinned to its commit (third-party action)
+        uses: L-Super/create-dmg-actions@7609ed1777bb1d43972a36bf57853dc1f2f7909a
+        with:
+          dmg_name: LedPiano
+          src_dir: ${{ runner.temp }}/dd/Build/Products/Release/LedPiano.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LedPiano-macOS
+          path: ${{ steps.dmg.outputs.dmg_path }}
+          if-no-files-found: error
