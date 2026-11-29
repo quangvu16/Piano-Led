@@ -8,6 +8,9 @@ Learn piano with a **WS2812B LED strip above the keys**. The app plays the song,
 should press next (green = right, red = wrong in instant-feedback mode), and listens to your digital
 piano, MIDI, or the microphone.
 
+**⬇ Mac app:** [LedPiano-1.1.0.dmg](https://github.com/quangvu16/Piano-Led/releases/download/v1.1.0/LedPiano-1.1.0.dmg)
+(macOS 14+, Apple silicon and Intel) — see [Install on a Mac](#install-on-a-mac).
+
 One folder, five parts:
 
 | Folder | What it is |
@@ -30,6 +33,37 @@ configured **in the app**, so the firmware is uploaded once and never edited aga
 
 Full details of every connection method, the `A5 …` message protocol and the firmware options are in
 [LedPianoStrip/README.md](LedPianoStrip/README.md).
+
+---
+
+## Lights that brighten as a note approaches
+
+The key being played is at full brightness; the keys coming up glow brighter the closer they are, so
+you can see where your hand goes next.
+
+- **Turn it on** (off by default): practice options → *Phím sắp đánh sáng dần trước…*
+- A key starts to brighten about **1.5 s** before it is due (real time, at any speed), from 6 % up to
+  60 % of the hand colour; at the moment to play it jumps to 100 %.
+- The next key of each practised hand always glows faintly, even if it is further away.
+- Up to 16 upcoming keys; on sparse strips the nearer key wins a shared LED.
+- Works on WS2812B strips driven by the Android, iPhone/iPad/Mac and Python apps. Not available when
+  practising on the ESP32 without an app.
+
+---
+
+## AI voice control (Xiaozhi)
+
+Choose a song by talking to the [Xiaozhi](https://xiaozhi.me) AI assistant — open **Nói tên bài** on the
+app's home screen.
+
+1. First time: the app shows a 6-digit code. On **xiaozhi.me → Thêm thiết bị** (add device), enter it.
+2. Say what you want, for example *“Mở bài Ngôi sao lấp lánh”*, *“Có những bài nào?”* or
+   *“Chơi bài Chúc mừng sinh nhật luôn nhé”*.
+3. Xiaozhi answers by voice and opens the song, starting playback if you asked for that.
+
+It needs an Internet connection and microphone permission; speech is sent to the Xiaozhi service.
+The assistant uses two MCP tools in the app: `self.piano.list_songs` and `self.piano.open_song`.
+Extra desktop (Python) requirements are in [LedPianoPy/README.md](LedPianoPy/README.md).
 
 ---
 
@@ -116,6 +150,19 @@ Navigation is a `NavigationStack` from `RootView` with sheets on top:
 
 Notes: USB strip connection is **not** available on iOS (use Bluetooth or Wi-Fi); the mic input is
 single-note detection (experimental). Opus audio comes from the `swift-opus` Swift package.
+
+---
+
+## Install on a Mac
+
+1. Download the DMG from [Releases](https://github.com/quangvu16/Piano-Led/releases), open it and drag
+   **LedPiano** into **Applications**.
+2. The app is not notarized by Apple. If macOS blocks the first launch: **System Settings →
+   Privacy & Security → Open Anyway**.
+
+To build a DMG on GitHub, run the **macOS DMG** workflow
+([.github/workflows/macos-dmg.yml](.github/workflows/macos-dmg.yml)) from the *Actions* tab, or push a
+`v*` tag; the file is attached to the run as an artifact.
 
 ---
 
