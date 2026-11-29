@@ -41,6 +41,9 @@ def lit(frame) -> list[int]:
 
 
 def check(**kw):
+    # A strip as long as the keyboard (the apps' default is 100 LEDs).
+    kw.setdefault("ws_num_leds", WS.leds_needed(kw.get("ws_keys", 88), WS.LOWEST_FOR_KEYS[kw.get("ws_keys", 88)],
+                                          kw.get("ws_density", 144)))
     led = LedController(Store(**kw))
     sent = []
     led.state = led.CONNECTED
@@ -63,6 +66,10 @@ def check(**kw):
             assert lit(strip_from_message(last_pixels(sent), c["num_leds"])) == []        # released: all off
         leds_used.add(on[0])
     return c, len(leds_used)
+
+
+def test_default_is_100_leds():
+    assert WS.config(Store())["num_leds"] == 100
 
 
 def test_88_keys_144_per_metre():

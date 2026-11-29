@@ -198,17 +198,22 @@ def test_led_flash_red_then_clears():
     assert WS.led_for_pitch(62, c) not in px and len(px) == 1
 
 
-def test_led_preview_is_dim_and_optional():
+def test_led_preview_brighter_when_closer_and_optional():
+    from ledpiano.led import preview_scale
     led, sent = ws_led(led_preview=True)
     c = WS.config(led.s)
     led.key_on(60, "R")
-    led.set_preview([(64, "R")])
+    led.set_preview([(64, "R", 0.0), (67, "R", 1.0)])   # E far off, G about to be played
     px = pixels_of(sent)
     full = WS.rgb_hex(led.s["color_right"])
-    assert px[WS.led_for_pitch(64, c)] == WS.scale(full, 0.18) and px[WS.led_for_pitch(60, c)] == full
+    far, near = px[WS.led_for_pitch(64, c)], px[WS.led_for_pitch(67, c)]
+    assert far == WS.scale(full, preview_scale(0.0)) and near == WS.scale(full, preview_scale(1.0))
+    assert px[WS.led_for_pitch(60, c)] == full                # the key being played: 100 %
+    lum = lambda v: (v >> 16 & 0xFF) + (v >> 8 & 0xFF) + (v & 0xFF)
+    assert lum(far) < lum(near) < lum(full)
     led2, sent2 = ws_led()                     # default: off → only one LED
     led2.key_on(60, "R")
-    led2.set_preview([(64, "R")])
+    led2.set_preview([(64, "R", 1.0)])
     assert list(pixels_of(sent2)) == [WS.led_for_pitch(60, WS.config(led2.s))]
 
 

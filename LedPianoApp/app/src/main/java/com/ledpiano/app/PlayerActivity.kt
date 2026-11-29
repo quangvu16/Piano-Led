@@ -66,6 +66,12 @@ class PlayerActivity : AppCompatActivity() {
         /** How far ahead the keyboard highlights keys to press. */
         private const val LOOKAHEAD_SEC = 2.5
 
+        /** LED preview: a key starts to glow this many real seconds before it is due, then brightens. */
+        private const val LED_AHEAD_SEC = 1.5
+        private const val LED_PREVIEW_MAX_KEYS = 16
+        /** Brightness steps of the preview ramp (fewer steps = fewer frames sent to the strip). */
+        private const val LED_PREVIEW_STEPS = 8
+
         /** Minimum keyboard width shown, in octaves. */
         private const val MIN_OCTAVES_PORTRAIT = 2
         private const val MIN_OCTAVES_LANDSCAPE = 3
@@ -635,6 +641,7 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onTimeUpdate(positionSec: Double) {
+            updatePreview(positionSec)
             mainHandler.post { updateTimeUi(positionSec) }
         }
 
@@ -1104,26 +1111,41 @@ class PlayerActivity : AppCompatActivity() {
         return out
     }
 
-    /** Next note of each practised hand after [after] glows dimly on the strip (option, off by default). */
-    private fun updatePreview(after: Double) {
+    /**
+     * LED preview (option, off by default): the keys coming up glow on the strip, brighter the
+     * closer they are — the key being played is at 100 %. Keys due within [LED_AHEAD_SEC] (real
+     * time, so it follows the speed) ramp up; the next key of each practised hand always glows
+     * at least dimly. Called on the playback thread (~30 Hz) and when a note starts.
+     */
+    private fun updatePreview(pos: Double) {
         val s = song ?: return
         if (!settings.ledPreview) return
+        val window = LED_AHEAD_SEC * (engine?.speedPercent ?: speedPercent) / 100.0
         var lo = 0
         var hi = startTimes.size
         while (lo < hi) {
             val mid = (lo + hi) ushr 1
-            if (startTimes[mid] <= after + 0.02) lo = mid + 1 else hi = mid
+            if (startTimes[mid] <= pos + 0.02) lo = mid + 1 else hi = mid
         }
-        val next = LinkedHashMap<Hand, Int>()
+        val hands = when (practice) { Practice.LEFT -> 1; Practice.RIGHT -> 1; Practice.BOTH -> 2 }
+        val seen = HashSet<Hand>()
+        val keys = LinkedHashMap<Int, LedController.PreviewKey>()
         val list = s.notesByTime
         var i = lo
-        while (i < list.size && i < lo + 64 && next.size < 2) {
+        while (i < list.size && i < lo + 256 && keys.size < LED_PREVIEW_MAX_KEYS) {
             val n = list[i++]
+            val dt = n.startSec - pos
+            if (dt > window && seen.size >= hands) break
             if (!isPractised(n)) continue
             val h = if (n.hand == Hand.LEFT) Hand.LEFT else Hand.RIGHT
-            if (h !in next) next[h] = n.pitch
+            if (dt > window && h in seen) continue
+            seen.add(h)
+            if (n.pitch in keys) continue // the nearest note on a key sets its brightness
+            val raw = (1.0 - dt / window).coerceIn(0.0, 1.0)
+            val level = Math.round(raw * LED_PREVIEW_STEPS).toFloat() / LED_PREVIEW_STEPS
+            keys[n.pitch] = LedController.PreviewKey(n.pitch, h, level)
         }
-        ledController.setPreview(next.map { (h, p) -> p to h })
+        ledController.setPreview(keys.values.toList())
     }
 
     private fun missAt(sec: Double) {

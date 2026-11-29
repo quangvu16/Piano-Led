@@ -8,6 +8,12 @@ protocol EngineListener: AnyObject {
     func waiting(_ chord: [Note])
     func countIn(_ beatsLeft: Int)
     func loopWrapped()
+    /// Song position, ~30 times a second while playing (engine thread).
+    func timeUpdate(_ position: Double)
+}
+
+extension EngineListener {
+    func timeUpdate(_ position: Double) {}
 }
 
 /// Playback engine (same behaviour as Android): speed 25–100 %, A–B loop,
@@ -153,6 +159,7 @@ final class Engine: @unchecked Sendable {
 
     private func run() {
         var last = CFAbsoluteTimeGetCurrent()
+        var lastUpdate = 0.0
         while !stopFlag {
             let now = CFAbsoluteTimeGetCurrent()
             let dt = now - last
@@ -228,6 +235,11 @@ final class Engine: @unchecked Sendable {
             active = keep
             let done = position >= song.duration && active.isEmpty
             lock.unlock()
+
+            if now - lastUpdate > 0.033 {
+                lastUpdate = now
+                listener?.timeUpdate(position)
+            }
 
             if done {
                 stopFlag = true

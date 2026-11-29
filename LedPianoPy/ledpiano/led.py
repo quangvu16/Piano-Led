@@ -30,6 +30,17 @@ def sp_frame(op: int, *data: int) -> bytes:
     return bytes([0xA0, op, len(data), *[d & 0xFF for d in data]])
 
 
+
+# Brightness of a preview key far off / about to be played (the key being played is 1.0).
+PREVIEW_MIN, PREVIEW_MAX = 0.06, 0.6
+
+
+def preview_scale(level: float) -> float:
+    """Preview brightness for ``level`` 0..1; squared so the last moments before the note stand out."""
+    level = max(0.0, min(1.0, level))
+    return PREVIEW_MIN + (PREVIEW_MAX - PREVIEW_MIN) * level * level
+
+
 class Sp611e:
     power = staticmethod(lambda on: sp_frame(0x62, 1 if on else 0))
     effect = staticmethod(lambda i: sp_frame(0x63, i))
@@ -565,7 +576,9 @@ class LedController:
 
     # ---- learning features on pixel strips ----
     def set_preview(self, items):
-        """Next note of each hand, shown dimly before it is due: [(pitch, hand)]."""
+        """Keys coming up, lit before they are due: [(pitch, hand, level)], level 0 = far off
+        (dimmest) … 1 = about to be played. The closer a key, the brighter; the key being played
+        itself is at full brightness."""
         items = list(items)
         if items != self.preview:
             self.preview = items
@@ -591,10 +604,11 @@ class LedController:
     def _ws_pixels(self, shown, skip=()):
         px: dict[int, int] = {}
         if self.s["led_preview"] and self._guidance >= 0.5:
-            for p, h in self.preview:
+            # Nearest keys last, so they win an LED shared with a later key (sparse strips).
+            for p, h, level in sorted(self.preview, key=lambda k: k[2]):
                 q = self.ws_pixel(p, h)
                 if q:
-                    px[q[0]] = WS.scale(q[1], 0.18)
+                    px[q[0]] = WS.scale(q[1], preview_scale(level))
         for p, h, _ in shown:
             q = self.ws_pixel(p, h)
             if q and q[0] not in skip:

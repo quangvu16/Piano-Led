@@ -22,7 +22,7 @@
 #include <FastLED.h>
 
 #define LED_PIN     7      // data pin (the tutorial uses 7)
-#define NUM_LEDS    177    // LEDs on your strip (Uno: up to ~500 fit in its 2 KB of memory)
+#define NUM_LEDS    100    // LEDs on your strip (Uno: up to ~500 fit in its 2 KB of memory)
 #define BRIGHTNESS  255    // the app sets the brightness itself
 #define MILLIAMPS   2000   // your 5 V supply's limit (FastLED dims to stay below it)
 #define BAUD        115200 // must match the apps (and the HC-05 module)

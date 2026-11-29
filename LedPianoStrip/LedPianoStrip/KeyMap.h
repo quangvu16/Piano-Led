@@ -100,6 +100,7 @@ struct StripConfig {
   float whiteKeyMm = 23.5f;   // most pianos and keyboards; measure 7 white keys and divide by 7
   int firstLed = 0;           // LED index above the left edge of the lowest key (fine-tune here)
   bool reversed = false;      // true if the strip's input end is on the RIGHT (treble) side
+  bool sequential = false;    // true: one LED per key in order (white or black); false: the LED above the key
 };
 
 class KeyMap {
@@ -111,7 +112,7 @@ class KeyMap {
     for (int k = 0; k < c.numKeys && k < MAX_KEYS; k++) {
       int pitch = c.lowestPitch + k;
       // Nearest LED to the key's centre (LED i sits i × spacing from the left edge of the lowest key).
-      int idx = c.firstLed + (int)floorf(keyCentreMm(pitch, c.lowestPitch, c.whiteKeyMm) / mmPerLed + 0.5f);
+      int idx = c.firstLed + (c.sequential ? k : (int)floorf(keyCentreMm(pitch, c.lowestPitch, c.whiteKeyMm) / mmPerLed + 0.5f));
       if (c.reversed) idx = c.numLeds - 1 - idx;
       ledByPitchOffset_[k] = (idx >= 0 && idx < c.numLeds) ? idx : -1;
     }

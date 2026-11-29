@@ -142,6 +142,7 @@ object Ws2812 {
             (if (c.reversed) 1 else 0).toByte(),
             (right shr 16).toByte(), (right shr 8).toByte(), right.toByte(),
             (left shr 16).toByte(), (left shr 8).toByte(), left.toByte(),
+            (if (c.sequential) 1 else 0).toByte(), // so the board maps keys the same way as the app
         ))
     }
 

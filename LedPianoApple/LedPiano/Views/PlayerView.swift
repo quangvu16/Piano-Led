@@ -331,7 +331,7 @@ struct OptionsSheet: View {
                     section("Đèn LED")
                     Toggle("Nháy màu khi bấm: xanh = đúng lúc, cam = sớm/trễ, đỏ = sai phím",
                            isOn: Binding(get: { s.ledFeedback }, set: { s.ledFeedback = $0; m.optionChanged("led") }))
-                    Toggle("Phím kế tiếp sáng mờ trước (nhiều hơn 1 đèn mỗi tay)",
+                    Toggle("Phím sắp đánh sáng dần trước: càng gần càng sáng, phím đang đánh sáng tối đa",
                            isOn: Binding(get: { s.ledPreview }, set: { s.ledPreview = $0; m.optionChanged("led") }))
                     Toggle("Nốt mạnh sáng hơn, nốt nhẹ mờ hơn",
                            isOn: Binding(get: { s.ledDynamics }, set: { s.ledDynamics = $0; m.optionChanged("led") }))

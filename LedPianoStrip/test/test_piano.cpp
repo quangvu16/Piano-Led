@@ -43,6 +43,19 @@ int main() {
   int same = 0;
   for (int p = 0; p < 128; p++) same += km.ledForPitch(p) == CFG_LED_FOR_PITCH[p];
   CHECK(same == 128);  // firmware and app agree on every key
+  CHECK(!cfg.sequential);  // a 14-byte message means "by position"
+
+  // The Android app's 15th byte: one LED per key in order.
+  const uint8_t seqMsg[15] = {100, 0, 144, 21, 88, 0, 0, 0, 1, 2, 3, 4, 5, 6, 1};
+  StripConfig sc; Colours sk;
+  CHECK(parseConfig(seqMsg, 15, 300, sc, sk) && sc.sequential);
+  KeyMap sm; sm.build(sc);
+  CHECK(sm.ledForPitch(21) == 0 && sm.ledForPitch(22) == 1 && sm.ledForPitch(60) == 39 && sm.ledForPitch(108) == 87);
+  sc.reversed = true; sm.build(sc);
+  CHECK(sm.ledForPitch(21) == 99 && sm.ledForPitch(108) == 12);
+  sc.reversed = false; sc.firstLed = 20; sm.build(sc);
+  CHECK(sm.ledForPitch(21) == 20 && sm.ledForPitch(100) == 99 && sm.ledForPitch(101) == -1);  // off the strip
+  CHECK(parseConfig(seqMsg, 14, 300, sc, sk) && !sc.sequential);
 
   static SongBook book;
   bool done = false;

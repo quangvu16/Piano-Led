@@ -56,10 +56,10 @@ class AppSettings(context: Context) {
     /** MIDI note of the leftmost key for [wsKeys] (88 = A0, 76 = E1, 61/49 = C2). */
     val wsLowestPitch: Int get() = when (wsKeys) { 76 -> 28; 61, 49 -> 36; else -> 21 }
 
-    /** LEDs on the strip; 0 = work it out from the piano size and density. */
+    /** LEDs on the strip (default 100). */
     var wsNumLeds: Int
         get() = prefs.getInt(KEY_WS_NUM_LEDS, 0).takeIf { it > 0 }
-            ?: if (wsSequential) 60 else Ws2812.ledsNeeded(wsKeys, wsLowestPitch, wsLedsPerMetre.toFloat())
+            ?: 100
         set(value) = prefs.edit { putInt(KEY_WS_NUM_LEDS, value.coerceIn(1, 600)) }
 
     /** LED above the left edge of the lowest key (the ◀ ▶ alignment in the LED wizard). */

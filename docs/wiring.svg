@@ -79,6 +79,6 @@
   <text x="400" y="480" font-size="11.5" fill="#656d76" text-anchor="middle">1000 µF / 16 V</text>
 
   <!-- notes -->
-  <text x="24" y="556" font-size="12.5" fill="#1f2328">•  Data pin: GPIO 16 (WROOM-32 / S3) · GPIO 10 (ESP32-C3) · DIN = the end where the strip's arrow points away</text>
+  <text x="24" y="556" font-size="12.5" fill="#1f2328">•  Data pin: GPIO 16 (WROOM-32 / S3) · GPIO 0 (ESP32-C3) · DIN = the end where the strip's arrow points away</text>
   <text x="24" y="582" font-size="12.5" fill="#1f2328">•  Power the ESP32 by USB, or from the 5 V supply into its 5V/VIN pin · never omit the shared ground</text>
 </svg>

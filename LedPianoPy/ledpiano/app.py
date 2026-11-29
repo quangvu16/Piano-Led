@@ -452,7 +452,7 @@ class OptionsDialog(QDialog):
             cb.toggled.connect(lambda v, k=key: self._set(k, v, k))
             lay.addWidget(cb)
         section("Đèn LED (dải WS2812B, WLED, SP801E)")
-        for key, text in (("led_preview", "Nốt kế tiếp sáng mờ trước"),
+        for key, text in (("led_preview", "Phím sắp đánh sáng dần trước (càng gần càng sáng)"),
                           ("led_feedback", "Nháy màu: đỏ = sai phím, xanh = đúng nhịp, cam = sớm/trễ"),
                           ("led_dynamics", "Độ sáng theo độ mạnh/nhẹ của nốt")):
             cb = QCheckBox(text)
@@ -1933,23 +1933,43 @@ class PlayerPage(Page, Listener):
             self.app.led.key_off(pitch)
 
     # ---- learning features ----
-    def _update_preview(self, after: float):
-        """Next note of each practised hand after ``after`` glows dimly on the strip."""
+    # LED preview: a key starts to glow this many real seconds before it is due, then brightens.
+    LED_AHEAD = 1.5
+    LED_PREVIEW_MAX_KEYS = 16
+    LED_PREVIEW_STEPS = 8  # fewer steps = fewer frames sent to the strip
+
+    def _update_preview(self, pos: float):
+        """LED preview (option): the keys coming up glow on the strip, brighter the closer they
+        are — the key being played is at 100 %. Keys due within LED_AHEAD (real time, so it
+        follows the speed) ramp up; the next key of each practised hand always glows dimly."""
         s = self.song
         if not s or not self.s["led_preview"]:
             self.app.led.set_preview([])
             return
         if getattr(self, "_starts_of", None) is not s:
             self._starts, self._starts_of = [n.start for n in s.by_time], s
-        i = bisect.bisect_right(self._starts, after + 0.02)
-        nxt: dict[str, int] = {}
-        for n in s.by_time[i:i + 64]:
-            if n.start <= after + 0.02 or not self.practised(n):
-                continue
-            nxt.setdefault(n.hand, n.pitch)
-            if len(nxt) >= 2:
+        window = self.LED_AHEAD * self.speed / 100
+        hands = 1 if self.practice in ("left", "right") else 2
+        i = bisect.bisect_right(self._starts, pos + 0.02)
+        seen: set[str] = set()
+        keys: dict[int, tuple[int, str, float]] = {}
+        for n in s.by_time[i:i + 256]:
+            if len(keys) >= self.LED_PREVIEW_MAX_KEYS:
                 break
-        self.app.led.set_preview([(p, h) for h, p in nxt.items()])
+            dt = n.start - pos
+            if dt > window and len(seen) >= hands:
+                break
+            if not self.practised(n):
+                continue
+            h = M.LEFT if n.hand == M.LEFT else M.RIGHT
+            if dt > window and h in seen:
+                continue
+            seen.add(h)
+            if n.pitch in keys:  # the nearest note on a key sets its brightness
+                continue
+            raw = max(0.0, min(1.0, 1 - dt / window))
+            keys[n.pitch] = (n.pitch, h, round(raw * self.LED_PREVIEW_STEPS) / self.LED_PREVIEW_STEPS)
+        self.app.led.set_preview(list(keys.values()))
 
     def _miss_at(self, sec: float):
         if self.key and self.measures:
@@ -2083,6 +2103,7 @@ class PlayerPage(Page, Listener):
         if not e or not s or not self.isVisible():
             return
         pos = e.pos
+        self._update_preview(pos)
         self.roll.pos = pos
         self.roll.update()
         if self.staff.isVisible():

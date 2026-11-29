@@ -15,7 +15,7 @@ fun View.padForSystemBars() {
     val baseRight = paddingRight
     val baseBottom = paddingBottom
     ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
         v.setPadding(baseLeft + bars.left, baseTop + bars.top, baseRight + bars.right, baseBottom + bars.bottom)
         insets
     }

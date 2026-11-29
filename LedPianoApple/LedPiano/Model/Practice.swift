@@ -71,7 +71,7 @@ final class Settings: ObservableObject {
     var wsLowestPitch: Int { wsKeys == 76 ? 28 : (wsKeys == 61 || wsKeys == 49) ? 36 : 21 }
 
     var wsNumLeds: Int {
-        get { wsNumLedsSet > 0 ? wsNumLedsSet : Ws2812.ledsNeeded(keys: wsKeys, lowest: wsLowestPitch, ledsPerMetre: Double(wsDensity)) }
+        get { wsNumLedsSet > 0 ? wsNumLedsSet : 100 }
         set { wsNumLedsSet = max(1, min(600, newValue)) }
     }
 

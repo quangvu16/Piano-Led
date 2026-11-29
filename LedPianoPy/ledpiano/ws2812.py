@@ -62,7 +62,7 @@ def config(s) -> dict:
     keys = int(s["ws_keys"]) if int(s["ws_keys"]) in LOWEST_FOR_KEYS else 88
     lowest = LOWEST_FOR_KEYS[keys]
     density = float(s["ws_density"])
-    n = int(s["ws_num_leds"]) or leds_needed(keys, lowest, density)
+    n = int(s["ws_num_leds"]) or 100
     return {"num_leds": n, "per_metre": density, "lowest": lowest, "keys": keys, "white_mm": 23.5,
             "first": int(s["ws_first_led"]), "reversed": bool(s["ws_reversed"])}
 

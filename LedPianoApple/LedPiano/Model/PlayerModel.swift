@@ -461,6 +461,7 @@ final class PlayerModel: ObservableObject, EngineListener, NoteInputListener {
     }
 
     func loopWrapped() { DispatchQueue.main.async { self.onPassFinished() } }
+    func timeUpdate(_ position: Double) { updatePreview(after: position) }
 
     // MARK: NoteInputListener (main thread)
 
@@ -528,25 +529,43 @@ final class PlayerModel: ObservableObject, EngineListener, NoteInputListener {
         return out
     }
 
-    /// Next note of each practised hand after `after` glows dimly on the strip (option, off by default).
-    /// Called on the engine thread, so it only reads the song (fixed while playing).
-    private func updatePreview(after: Double) {
+    /// LED preview (option, off by default): the keys coming up glow on the strip, brighter the
+    /// closer they are — the key being played is at 100 %. Keys due within `ledAheadSec` (real time,
+    /// so it follows the speed) ramp up; the next key of each practised hand always glows at least
+    /// dimly. Called on the engine thread (~30 Hz and when a note starts), so it only reads the song.
+    private func updatePreview(after pos: Double) {
         guard s.ledPreview, let song else { return }
-        var i = song.lowerBound(after + 0.02)
-        while i < song.byTime.count && song.byTime[i].start <= after + 0.02 { i += 1 }
-        var next: [(pitch: Int, hand: Hand)] = []
-        var seenLeft = false, seenRight = false
-        var k = 0
-        while i < song.byTime.count && k < 64 && next.count < 2 {
+        let window = PlayerModel.ledAheadSec * Double(engine?.speed ?? speed) / 100
+        let hands = practice == "left" || practice == "right" ? 1 : 2
+        var i = song.lowerBound(pos + 0.02)
+        while i < song.byTime.count && song.byTime[i].start <= pos + 0.02 { i += 1 }
+        let lo = i
+        var seen = Set<Bool>() // left?
+        var keys: [LedController.PreviewKey] = []
+        var used = Set<Int>()
+        while i < song.byTime.count && i < lo + 256 && keys.count < PlayerModel.ledPreviewMaxKeys {
             let n = song.byTime[i]
-            i += 1; k += 1
+            i += 1
+            let dt = n.start - pos
+            if dt > window && seen.count >= hands { break }
             guard practised(n) else { continue }
             let left = n.hand == .left
-            if left && !seenLeft { seenLeft = true; next.append((n.pitch, .left)) }
-            if !left && !seenRight { seenRight = true; next.append((n.pitch, .right)) }
+            if dt > window && seen.contains(left) { continue }
+            seen.insert(left)
+            if used.contains(n.pitch) { continue } // the nearest note on a key sets its brightness
+            used.insert(n.pitch)
+            let raw = max(0, min(1, 1 - dt / window))
+            let level = (raw * PlayerModel.ledPreviewSteps).rounded() / PlayerModel.ledPreviewSteps
+            keys.append(.init(pitch: n.pitch, hand: left ? .left : .right, level: level))
         }
-        app.led.setPreview(next)
+        app.led.setPreview(keys)
     }
+
+    /// LED preview: a key starts to glow this many real seconds before it is due, then brightens.
+    private static let ledAheadSec = 1.5
+    private static let ledPreviewMaxKeys = 16
+    /// Brightness steps of the preview ramp (fewer steps = fewer frames sent to the strip).
+    private static let ledPreviewSteps = 8.0
 
     private func missAt(_ sec: Double) {
         guard !measures.isEmpty, !key.isEmpty else { return }

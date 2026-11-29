@@ -41,7 +41,7 @@ Based on HowToMechatronics, *How To Control WS2812B Individually Addressable LED
 |---|---|
 | **ESP32-WROOM-32** dev board, or **ESP32-S3-DevKitC-1 N16R8** (see below) | has Bluetooth LE + Wi-Fi (an Arduino Uno does not); ≈100,000–250,000 VND |
 | WS2812B strip, **96 or 144 LEDs/m**, ≈1.25 m for 88 keys | sparser strips work but keys share LEDs: 74/m → 9 keys share, 60/m → 21, **30/m → 37 LEDs for 88 keys (1–3 keys per LED)** |
-| 5 V power supply, 3–4 A | 177 LEDs at full white could draw ~10 A; the firmware caps current (`MAX_MILLIAMPS`) |
+| 5 V power supply, 3–4 A | 100 LEDs at full white could draw ~6 A; the firmware caps current (`MAX_MILLIAMPS`) |
 | 330 Ω resistor, 1000 µF / 16 V capacitor | from the tutorial: protect the data line and smooth the supply |
 
 ## Wiring
@@ -65,7 +65,8 @@ Power the ESP32 by USB, or from the same 5 V supply into its 5V/VIN pin.
 |---|---|---|
 | `LED_PIN` | 16 | GPIO wired to DIN (WROOM-32: avoid 0, 2, 12, 15 and 6–11) |
 | `MAX_LEDS` | 300 | the most LEDs it can drive (the real count comes from the app) |
-| `DEF_NUM_LEDS` … `DEF_KEYS` | 177, 144, 21, 88 | used until the app has sent its settings once |
+| `DEF_NUM_LEDS` … `DEF_KEYS` | 100, 144, 21, 88 | used until the app has sent its settings once |
+| `DEF_SEQUENTIAL` | true | one LED per key in order; the app's own layout replaces it once sent (Android sends it; Apple and Python place by position) |
 | `DEF_MILLIAMPS` | 2000 | your supply's limit (also on the web page) |
 | `AP_PASSWORD` | ledpiano | password of the ESP32's own Wi-Fi |
 
@@ -92,7 +93,7 @@ and warns when PSRAM is off.
 | Notes per song | 3,000 | **20,000** (in the 8 MB PSRAM) | 3,000 |
 | Songs kept on the board | 6 | **30** | 6 |
 | LEDs | 300 | **1,000** | 300 |
-| Strip data pin | GPIO16 | GPIO16 | **GPIO10** |
+| Strip data pin | GPIO16 | GPIO16 | **GPIO0** |
 | BOOT button | GPIO0 | GPIO0 | **GPIO9** |
 | USB ports for the apps | 1 | **2** (USB + COM) | 1 (its own USB) |
 | Status light | – | board RGB LED | blue LED (GPIO8) |
@@ -156,7 +157,7 @@ and Serial Monitor hear nothing on the USB port).
 **First upload:** if it hangs at "Connecting…" or no port appears: hold **BOOT**, press and release **RESET**,
 let go of BOOT, then upload. Afterwards press RESET once.
 
-**Wiring:** strip DIN ← 330 Ω ← **GPIO10**. Pins on the board are 0–10, 20, 21; do not use 2, 8, 9 (boot pins,
+**Wiring:** strip DIN ← 330 Ω ← **GPIO0**. Pins on the board are 0–10, 20, 21; do not use 2, 8, 9 (boot pins,
 blue LED, BOOT button), 18/19 (USB) or 20/21 (UART, free for a USB-serial adapter that the apps can also use).
 The board's **5V** pin can take the strip's 5 V supply; join all grounds. The C3 gives 3.3 V data — most
 WS2812B strips accept it with a short wire; if the first LED flickers, add a 74AHCT125 level shifter.
@@ -200,7 +201,7 @@ instant green/red flashes, status.
    HC-05 RXD ← D1 (TX) through a 1 kΩ/2 kΩ divider. Unplug it while uploading.
 
 Adalight packet: `'A' 'd' 'a' countHi countLo (countHi ^ countLo ^ 0x55)` then (count + 1) × r g b.
-Speed: 177 LEDs at 115200 baud ≈ 46 ms per picture — fine for lessons.
+Speed: 100 LEDs at 115200 baud ≈ 27 ms per picture — fine for lessons.
 
 ### ESP32 over Wi-Fi (TCP 7777)
 Same messages as Bluetooth, both ways. Boards are found automatically in two ways:

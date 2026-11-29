@@ -62,7 +62,7 @@ Power the ESP32 by USB, or from the same 5 V supply into its 5V/VIN pin.
 |---|---|---|
 | ESP32-WROOM-32 | GPIO 16 | avoid boot/flash pins 0, 2, 12, 15, 6–11 |
 | ESP32-S3-DevKitC N16R8 | GPIO 16 | avoid 0/3/45/46, USB 19/20, flash/PSRAM, COM 43/44, board LED |
-| ESP32-C3 Super Mini | **GPIO 10** | avoid boot pins 2/8/9, USB 18/19; add a 74AHCT125 level shifter if the first LED flickers |
+| ESP32-C3 Super Mini | **GPIO 0** | avoid boot pins 2/8/9, USB 18/19; add a 74AHCT125 level shifter if the first LED flickers |
 | Arduino Uno/Nano (Adalight) | D7 default | 330 Ω to DIN; optional HC-05 Bluetooth module |
 
 ---

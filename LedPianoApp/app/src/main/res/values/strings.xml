@@ -108,7 +108,7 @@
     <string name="bt_test_lights">Thử đèn</string>
     <string name="set_ws_layout">Cách xếp đèn theo phím</string>
     <string name="set_ws_num_leds">Số đèn LED trên dải</string>
-    <string name="set_ws_num_leds_summary">Ví dụ 60. Mỗi phím dùng 1 đèn, nên 60 đèn hiện được 60 phím liền nhau.</string>
+    <string name="set_ws_num_leds_summary">Mặc định 100. Mỗi phím dùng 1 đèn, nên 100 đèn đủ cho đàn 88 phím.</string>
     <string name="bt_keyboard">Bàn phím đàn</string>
     <string name="kb_title">Bàn phím đàn</string>
     <string name="kb_hint">Chạm vào phím để đánh. Đèn LED trên dải sáng đúng vị trí phím bạn chạm và tắt khi bạn nhả tay.</string>
@@ -290,7 +290,7 @@
     <string name="rec_prefix">Bản ghi: %1$s</string>
     <string name="opt_led">Đèn LED</string>
     <string name="opt_led_feedback">Nháy màu khi bấm: xanh = đúng lúc, cam = sớm/trễ, đỏ = sai phím</string>
-    <string name="opt_led_preview">Phím kế tiếp sáng mờ trước</string>
+    <string name="opt_led_preview">Phím sắp đánh sáng dần trước: càng gần càng sáng, phím đang đánh sáng tối đa</string>
     <string name="opt_led_dynamics">Nốt mạnh sáng hơn, nốt nhẹ mờ hơn</string>
     <string name="opt_send_esp32">Gửi bài này vào ESP32 (tập không cần điện thoại)</string>
     <string name="esp32_need">Hãy kết nối mạch ESP32 (LED Piano Strip) trước</string>
@@ -317,4 +317,6 @@
     <string name="home_open_midi">+ Mở file MIDI</string>
     <string name="kb_strip_info">Dải LED · %1$d đèn</string>
     <string name="kb_one_key_one_led">1 phím = 1 đèn</string>
+    <string name="player_led_info_title">Đèn LED theo phím</string>
+    <string name="player_led_info_hint">Tay trái sáng xanh dương, tay phải sáng vàng. Đèn tắt khi bạn nhả phím.</string>
 </resources>

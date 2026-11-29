@@ -96,7 +96,7 @@ def test_controller_drives_fake_artnet_node():
 
     class Store:
         def __init__(self):
-            self.data = dict(SETTINGS_DEFAULT)
+            self.data = dict(SETTINGS_DEFAULT, ws_num_leds=177)  # long enough for two universes
         def __getitem__(self, k): return self.data[k]
         def __setitem__(self, k, v): self.data[k] = v
         def save(self): pass

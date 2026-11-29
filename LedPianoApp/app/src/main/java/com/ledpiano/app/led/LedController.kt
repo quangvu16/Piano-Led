@@ -46,6 +46,9 @@ class LedController(private val settings: AppSettings) : LedTransport.Listener {
 
     data class ActiveNote(val pitch: Int, val hand: Hand, val black: Boolean, val startMs: Long)
 
+    /** A key coming up soon: [level] 0 = still far off (dimmest) … 1 = about to be played. */
+    data class PreviewKey(val pitch: Int, val hand: Hand, val level: Float)
+
     var listener: Listener? = null
 
     @Volatile
@@ -69,7 +72,7 @@ class LedController(private val settings: AppSettings) : LedTransport.Listener {
 
     // ---- learning aids on the WS2812B strip (all guarded by [activeNotes]) ----
     private val velocities = HashMap<Int, Int>()
-    private var preview: List<Pair<Int, Hand>> = emptyList()
+    private var preview: List<PreviewKey> = emptyList()
     /** pitch → (colour, until uptime ms): short green / orange / red flashes. */
     private val flashes = HashMap<Int, Pair<Int, Long>>()
     /** LED → pitch last shown, to blink when a new key reuses a lit LED (sparse strips). */
@@ -338,8 +341,11 @@ class LedController(private val settings: AppSettings) : LedTransport.Listener {
 
     // ---- learning aids ----
 
-    /** Next key of each hand, shown dimly before it is due (only with "led preview" on). */
-    fun setPreview(items: List<Pair<Int, Hand>>) {
+    /**
+     * Keys coming up, lit before they are due (only with "led preview" on): the closer a key is
+     * to being played, the brighter it glows; the key being played itself is at full brightness.
+     */
+    fun setPreview(items: List<PreviewKey>) {
         synchronized(activeNotes) {
             if (items == preview) return
             preview = items
@@ -398,14 +404,16 @@ class LedController(private val settings: AppSettings) : LedTransport.Listener {
         main.post { for (l in esp32Listeners) l() }
     }
 
-    /** All the pixels for the WS2812B strip: dim preview, the shown keys (loudness), then flashes on top. */
+    /** All the pixels for the WS2812B strip: graded preview, the shown keys (loudness), then flashes on top. */
     private fun wsPixels(shown: List<ActiveNote>, skip: Set<Int>): List<Ws2812.Pixel> {
         val px = LinkedHashMap<Int, Int>()
         val cfg = settings.wsConfig
         if (settings.ledPreview && guidance >= 0.5f) {
-            for ((p, h) in preview) {
-                val q = wsPixel(p, h) ?: continue
-                for (led in Ws2812.ledsForPitch(p, cfg)) px[led] = Ws2812.scale(q.color, 0.18f)
+            // Nearest keys last, so they win an LED shared with a later key (sparse strips).
+            for (k in preview.sortedBy { it.level }) {
+                val q = wsPixel(k.pitch, k.hand) ?: continue
+                val color = Ws2812.scale(q.color, previewScale(k.level))
+                for (led in Ws2812.ledsForPitch(k.pitch, cfg)) px[led] = color
             }
         }
         val dynamics = settings.ledDynamics
@@ -847,5 +855,15 @@ class LedController(private val settings: AppSettings) : LedTransport.Listener {
         private const val MAX_RECONNECTS = 3
         private const val RECONNECT_DELAY_MS = 3000L
         private val PIANO_BLACK = setOf(1, 3, 6, 8, 10)
+
+        /** Brightness of a preview key far off / about to be played (the key being played is 1.0). */
+        const val PREVIEW_MIN = 0.06f
+        const val PREVIEW_MAX = 0.6f
+
+        /** Preview brightness for [level] 0..1; squared so the last moments before the note stand out. */
+        fun previewScale(level: Float): Float {
+            val l = level.coerceIn(0f, 1f)
+            return PREVIEW_MIN + (PREVIEW_MAX - PREVIEW_MIN) * l * l
+        }
     }
 }

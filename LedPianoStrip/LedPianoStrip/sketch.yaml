@@ -24,8 +24,8 @@ profiles:
     notes: ESP32-C3 Super Mini – 4 MB flash, Minimal SPIFFS partition (OTA), USB CDC on boot
     fqbn: esp32:esp32:esp32c3:FlashSize=4M,PartitionScheme=min_spiffs,CDCOnBoot=cdc
     platforms:
-      - platform: esp32:esp32 (2.0.17)
+      - platform: esp32:esp32 (3.3.10)
         platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
     libraries:
-      - FastLED (3.7.8)
+      - FastLED (3.10.9)
 default_profile: esp32s3_n16r8

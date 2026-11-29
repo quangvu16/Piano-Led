@@ -144,7 +144,7 @@ final class LedController: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     // Learning aids on the WS2812B strip (guarded by `queue`, like `active`).
     private var velocities: [Int: Int] = [:]
-    private var preview: [(pitch: Int, hand: Hand)] = []
+    private var preview: [PreviewKey] = []
     /// pitch → (colour, until uptime): short green / orange / red flashes.
     private var flashes: [Int: (rgb: UInt32, until: TimeInterval)] = [:]
     /// left? → (pitch, LED) last shown, to blink when a new key reuses the same LED (sparse strips).
@@ -625,10 +625,28 @@ final class LedController: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     // MARK: learning aids
 
-    /// Next key of each hand, shown dimly before it is due (only with the "led preview" option).
-    func setPreview(_ items: [(pitch: Int, hand: Hand)]) {
+    /// A key coming up soon: `level` 0 = still far off (dimmest) … 1 = about to be played.
+    struct PreviewKey: Equatable {
+        let pitch: Int
+        let hand: Hand
+        let level: Double
+    }
+
+    /// Brightness of a preview key far off / about to be played (the key being played is 1.0).
+    static let previewMin = 0.06
+    static let previewMax = 0.6
+
+    /// Preview brightness for `level` 0…1; squared so the last moments before the note stand out.
+    static func previewScale(_ level: Double) -> Double {
+        let l = max(0, min(1, level))
+        return previewMin + (previewMax - previewMin) * l * l
+    }
+
+    /// Keys coming up, lit before they are due (only with the "led preview" option): the closer a
+    /// key is to being played, the brighter it glows; the key being played is at full brightness.
+    func setPreview(_ items: [PreviewKey]) {
         let changed: Bool = queue.sync {
-            let same = items.count == preview.count && zip(items, preview).allSatisfy { $0.pitch == $1.pitch && $0.hand == $1.hand }
+            let same = items == preview
             if !same { preview = items }
             return !same
         }
@@ -712,7 +730,7 @@ final class LedController: NSObject, ObservableObject, CBCentralManagerDelegate,
             // Sparse strips: a new key of the same hand can sit on the same LED. Blink it off for
             // 70 ms so the learner notices the new key.
             var blink = Set<Int>()
-            let (pv, fl, vel, expect): ([(pitch: Int, hand: Hand)], [Int: (rgb: UInt32, until: TimeInterval)], [Int: Int], Set<Int>) = queue.sync {
+            let (pv, fl, vel, expect): ([PreviewKey], [Int: (rgb: UInt32, until: TimeInterval)], [Int: Int], Set<Int>) = queue.sync {
                 for k in shown {
                     guard let q = wsPixel(k.pitch, k.hand) else { continue }
                     let left = k.hand == .left
@@ -749,12 +767,15 @@ final class LedController: NSObject, ObservableObject, CBCentralManagerDelegate,
         send(frame)
     }
 
-    /// All pixels for the WS2812B strip: dim preview, the shown keys (loudness), then flashes on top.
-    private func wsPixels(_ shown: [LitKey], skip: Set<Int>, preview: [(pitch: Int, hand: Hand)],
+    /// All pixels for the WS2812B strip: graded preview, the shown keys (loudness), then flashes on top.
+    private func wsPixels(_ shown: [LitKey], skip: Set<Int>, preview: [PreviewKey],
                           flashes: [Int: (rgb: UInt32, until: TimeInterval)], velocities: [Int: Int]) -> [Ws2812.Pixel] {
         var px: [Int: UInt32] = [:]
         if settings.ledPreview && guidance >= 0.5 {
-            for item in preview { if let q = wsPixel(item.pitch, item.hand) { px[q.index] = Ws2812.scale(q.rgb, 0.18) } }
+            // Nearest keys last, so they win an LED shared with a later key (sparse strips).
+            for item in preview.sorted(by: { $0.level < $1.level }) {
+                if let q = wsPixel(item.pitch, item.hand) { px[q.index] = Ws2812.scale(q.rgb, Self.previewScale(item.level)) }
+            }
         }
         for k in shown {
             guard let q = wsPixel(k.pitch, k.hand), !skip.contains(q.index) else { continue }

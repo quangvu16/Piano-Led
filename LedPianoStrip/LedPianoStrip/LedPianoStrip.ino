@@ -30,7 +30,7 @@
 //             ESP32-C3 Super Mini (4 MB flash, Wi-Fi + Bluetooth LE 5): Tools → Board → "ESP32C3 Dev Module",
 //               Flash Size "4MB", Partition Scheme "Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)",
 //               USB CDC On Boot "Enabled" (its only USB-C port is the chip's own USB). Bluetooth name
-//               "LED Piano Strip C3". Strip on GPIO 10, BOOT button = GPIO 9, blue LED (GPIO 8) shows the state.
+//               "LED Piano Strip C3". Strip on GPIO 0, BOOT button = GPIO 9, blue LED (GPIO 8) shows the state.
 //               First upload: hold BOOT, press and release RESET, release BOOT.
 //             Any other ESP32 with Bluetooth LE + Wi-Fi works the same way.
 // Library:    FastLED (Library Manager). Everything else comes with the "esp32" board package.
@@ -58,10 +58,10 @@
 using namespace ledpiano;
 
 // ======================= 1. CHOOSE YOUR BOARD (keep ONE line) =======================
-#define BOARD_AUTO                       // from Tools → Board: "ESP32S3 Dev Module" → S3, "ESP32C3 Dev Module" → C3, else WROOM-32
+//#define BOARD_AUTO                       // from Tools → Board: "ESP32S3 Dev Module" → S3, "ESP32C3 Dev Module" → C3, else WROOM-32
 // #define BOARD_ESP32_WROOM_32          // ESP32-WROOM-32 dev board ("ESP32 Dev Module")
 // #define BOARD_ESP32_S3_DEVKITC_N16R8  // ESP32-S3-DevKitC-1 N16R8 (16 MB flash, 8 MB PSRAM)
-// #define BOARD_ESP32_C3_SUPERMINI      // ESP32-C3 Super Mini (4 MB flash, Wi-Fi + Bluetooth LE)
+ #define BOARD_ESP32_C3_SUPERMINI      // ESP32-C3 Super Mini (4 MB flash, Wi-Fi + Bluetooth LE)
 // =====================================================================================
 
 #if defined(BOARD_ESP32_C3_SUPERMINI) || (defined(BOARD_AUTO) && CONFIG_IDF_TARGET_ESP32C3)
@@ -77,7 +77,7 @@ using namespace ledpiano;
   #define IS_C3          1
   #define BOARD_LABEL    "ESP32-C3 Super Mini"
   #define DEVICE_NAME    "LED Piano Strip C3"  // the apps show it as "ESP32-C3 Super Mini"
-  #define LED_PIN        10    // strip DIN (via 330 Ω). Avoid 2, 8, 9 (boot / blue LED / BOOT button),
+  #define LED_PIN        0     // strip DIN (via 330 Ω). Avoid 2, 8, 9 (boot / blue LED / BOOT button),
                                // 18/19 (USB), 20/21 (UART RX/TX)
   #define BOARD_RGB_PIN  -1
   #define BOARD_LED_PIN  8     // the small blue LED, lit when the pin is LOW
@@ -132,10 +132,11 @@ using namespace ledpiano;
 #endif
 #define AP_PASSWORD    "ledpiano" // password of the ESP32's own Wi-Fi "LED-Piano-XXXX" (8+ characters)
 // Defaults until the app sends its settings:
-#define DEF_NUM_LEDS   60
+#define DEF_NUM_LEDS   100
 #define DEF_DENSITY    144
 #define DEF_LOWEST     21         // 88 keys = A0 (21); 76 keys = E1 (28); 61 / 49 keys = C2 (36)
 #define DEF_KEYS       88
+#define DEF_SEQUENTIAL true       // one LED per key in order (the Android app's default); false: by position
 #define DEF_BRIGHTNESS 90         // 0..255
 #define DEF_MILLIAMPS  2000       // your 5 V supply's limit in mA (FastLED dims to stay below it)
 #define DEF_AUTO_OFF   10         // minutes without any activity → LEDs off (0 = never)
@@ -372,8 +373,10 @@ static void loadSettings() {
   cfg.ledsPerMetre = DEF_DENSITY;
   cfg.lowestPitch = DEF_LOWEST;
   cfg.numKeys = DEF_KEYS;
-  uint8_t blob[14];
-  if (prefs.getBytes("cfg", blob, sizeof blob) == sizeof blob) parseConfig(blob, sizeof blob, MAX_LEDS, cfg, colours);
+  cfg.sequential = DEF_SEQUENTIAL;
+  uint8_t blob[15];
+  size_t n = prefs.getBytes("cfg", blob, sizeof blob);  // 14 bytes, or 15 with the layout
+  if (n >= 14) parseConfig(blob, n, MAX_LEDS, cfg, colours);
   brightness = prefs.getUChar("bright", DEF_BRIGHTNESS);
   milliamps = prefs.getInt("ma", DEF_MILLIAMPS);
   autoOffMin = prefs.getInt("autooff", DEF_AUTO_OFF);
@@ -384,9 +387,10 @@ static void loadSettings() {
 }
 
 static void saveConfigBlob(const uint8_t* d, int len) {
-  uint8_t old[14];
-  if (prefs.getBytes("cfg", old, sizeof old) == sizeof old && memcmp(old, d, 14) == 0) return;  // spare the flash
-  prefs.putBytes("cfg", d, 14);
+  uint8_t old[15];
+  size_t n = len >= 15 ? 15 : 14;
+  if (prefs.getBytes("cfg", old, sizeof old) == n && memcmp(old, d, n) == 0) return;  // spare the flash
+  prefs.putBytes("cfg", d, n);
 }
 
 // ---------------------------------------------------------------- song library (LittleFS)

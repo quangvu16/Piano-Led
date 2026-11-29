@@ -80,7 +80,8 @@ struct Colours {
   uint8_t left[3] = {0xF8, 0xB8, 0x4E};
 };
 
-// OP_CONFIG payload: numLeds(2) density lowest keys firstLed(2, signed) reversed R(3) L(3).
+// OP_CONFIG payload: numLeds(2) density lowest keys firstLed(2, signed) reversed R(3) L(3) [sequential].
+// The 15th byte is optional: apps that only place LEDs by position leave it out.
 inline bool parseConfig(const uint8_t* d, int len, int maxLeds, StripConfig& cfg, Colours& col) {
   if (len < 14) return false;
   int n = d[0] | (d[1] << 8);
@@ -91,6 +92,7 @@ inline bool parseConfig(const uint8_t* d, int len, int maxLeds, StripConfig& cfg
   cfg.numKeys = d[4] > MAX_KEYS ? MAX_KEYS : d[4];
   cfg.firstLed = (int16_t)(d[5] | (d[6] << 8));
   cfg.reversed = d[7] != 0;
+  cfg.sequential = len >= 15 && d[14] != 0;
   memcpy(col.right, d + 8, 3);
   memcpy(col.left, d + 11, 3);
   return true;
